@@ -1,0 +1,85 @@
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+
+-- Thiết lập giao diện màu trắng
+Fluent:SetTheme("Light") 
+
+local Window = Fluent:CreateWindow({
+    Title = "NULL TEST V2",
+    SubTitle = "by Gemini AI",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(580, 460),
+    Acrylic = true,
+    Theme = "Light",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+local Tabs = {
+    Main = Window:AddTab({ Title = "Auto Farm", Icon = "rbxassetid://4483345998" }),
+    Settings = Window:AddTab({ Title = "Settings", Icon = "rbxassetid://4483343449" })
+}
+
+local Options = Fluent.Options
+
+-- Toggle Farm
+local FarmToggle = Tabs.Main:AddToggle("AutoFarm", {Title = "Start Farming", Default = false })
+
+-- Slider khoảng cách để tránh bị quái đánh trúng
+Tabs.Main:AddSlider("Distance", {
+    Title = "Farming Distance",
+    Description = "Adjust to avoid glitching",
+    Default = 7, Min = 0, Max = 15, Rounding = 1,
+    Callback = function(Value) _G.Dist = Value end
+})
+
+-- LOGIC CHỐNG LỖI (Anti-Glitch)
+local function GetTarget()
+    -- Tìm quái gần nhất và còn máu
+    for _, v in pairs(workspace.Enemies:GetChildren()) do
+        if v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            return v
+        end
+    end
+    return nil
+end
+
+task.spawn(function()
+    while true do
+        task.wait()
+        if FarmToggle.Value then
+            pcall(function()
+                local target = GetTarget()
+                if target then
+                    -- Khóa vị trí để không bị rơi (Anti-Fall)
+                    local root = game.Players.LocalPlayer.Character.HumanoidRootPart
+                    if not root:FindFirstChild("NullVelocity") then
+                        local bv = Instance.new("BodyVelocity")
+                        bv.Name = "NullVelocity"
+                        bv.Velocity = Vector3.new(0,0,0)
+                        bv.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+                        bv.Parent = root
+                    end
+
+                    -- Di chuyển mượt mà ra sau lưng quái
+                    root.CFrame = target.HumanoidRootPart.CFrame * CFrame.new(0, _G.Dist or 7, 3)
+                    
+                    -- Tự động đánh
+                    game:GetService("VirtualUser"):Button1Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+                else
+                    -- Nếu không có quái, đứng yên đợi
+                    if game.Players.LocalPlayer.Character.HumanoidRootPart:FindFirstChild("NullVelocity") then
+                        game.Players.LocalPlayer.Character.HumanoidRootPart.NullVelocity:Destroy()
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Thông báo khi chạy script
+Fluent:Notify({
+    Title = "Null Test Loaded",
+    Content = "Giao diện trắng đã sẵn sàng!",
+    Duration = 5
+})
+
+Window:SelectTab(1)
